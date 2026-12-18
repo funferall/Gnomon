@@ -4,17 +4,38 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
 <link rel="stylesheet" href="static/workbench.css">
-<script>try{const t=JSON.parse(localStorage.getItem('gnomon-settings')||'{}').theme;if(t&&t!=='system')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=JSON.parse(localStorage.getItem('gnomon-settings')||'{}');if(t.theme&&t.theme!=='system')document.documentElement.dataset.theme=t.theme;if(t.hints)document.documentElement.classList.add('hints')}catch(e){}</script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-q" viewBox="0 0 24 24"><path d="M9.2 9a3 3 0 1 1 4.3 2.7c-.9.4-1.5 1.2-1.5 2.2v.6M12 18h.01" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-dup" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15V7a2 2 0 0 1 2-2h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-pano" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 12h16M12 4c2.5 2.2 3.5 5 3.5 8s-1 5.8-3.5 8c-2.5-2.2-3.5-5-3.5-8s1-5.8 3.5-8z" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.8" r="2.3" fill="currentColor"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M3.8 7.2l2.6 1.5M17.6 15.3l2.6 1.5M3.8 16.8l2.6-1.5M17.6 8.7l2.6-1.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4.5-4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+
 <header class="topbar">
-  <div class="brand"><strong>Gnomon</strong><span>Wellesley asset review</span></div>
-  <div class="stats" id="stats" aria-live="polite">Connecting…</div>
+  <div class="brand"><strong>Gnomon</strong><span>Wellesley</span></div>
+  <div class="progress" id="progress">
+    <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progress-fill"></div></div>
+    <span class="stats" id="stats" aria-live="polite">Connecting…</span>
+  </div>
   <div class="top-actions">
-    <label class="reviewer">Reviewer <input id="reviewer" maxlength="100" placeholder="Initials" autocomplete="off"></label>
-    
-    <button type="button" id="open-help" class="ghost" title="Keyboard shortcuts">Shortcuts <kbd data-hint="help"></kbd></button>
-    <button type="button" id="open-settings" class="ghost" title="Settings">Settings <kbd data-hint="settings"></kbd></button>
+    <label class="reviewer" title="Your initials are saved with every decision"><span class="sr">Reviewer initials</span><input id="reviewer" maxlength="100" placeholder="Your initials" autocomplete="off"></label>
+    <button type="button" id="open-help" class="ghost icon" title="Keyboard shortcuts" aria-label="Keyboard shortcuts"><svg><use href="#i-key"/></svg><kbd data-hint="help"></kbd></button>
+    <button type="button" id="open-settings" class="ghost icon" title="Settings" aria-label="Settings"><svg><use href="#i-gear"/></svg><kbd data-hint="settings"></kbd></button>
   </div>
 </header>
 
@@ -24,111 +45,114 @@
     <div class="map-hud" id="map-hud" role="status" hidden></div>
   </section>
 
-  <div id="splitter" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize map and image panes" aria-valuemin="20" aria-valuemax="80" aria-valuenow="45"></div>
+  <div id="splitter" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize map and photo panes" aria-valuemin="20" aria-valuemax="80" aria-valuenow="45"></div>
 
-  <section id="work-pane" aria-label="Image review">
+  <section id="work-pane" aria-label="Photo review">
     <div class="queuebar">
-      <select id="q-class" aria-label="Queue class filter"><option value="">All classes</option></select>
-      <select id="q-status" aria-label="Queue review status"><option value="unreviewed">Unreviewed</option><option value="reviewed">Reviewed</option><option value="all">All</option></select>
-      <select id="q-sort" aria-label="Queue order"><option value="low">Lowest score first</option><option value="high">Highest score first</option><option value="new">Newest image</option><option value="old">Oldest image</option></select>
-      <input id="q-search" type="search" placeholder="Find ID or text" aria-label="Search queue">
+      <div class="filters">
+        <select id="q-status" aria-label="Which items"><option value="unreviewed">To review</option><option value="reviewed">Reviewed</option><option value="all">All</option></select>
+        <select id="q-class" aria-label="Class"><option value="">All classes</option></select>
+        <select id="q-sort" aria-label="Order"><option value="low">Least confident first</option><option value="high">Most confident first</option><option value="new">Newest photos</option><option value="old">Oldest photos</option></select>
+        <label class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="q-search" type="search" placeholder="Search" aria-label="Search by ID or sign text"></label>
+      </div>
       <div class="queue-pos">
-        <button type="button" id="q-prev" class="icon" aria-label="Previous queue item">‹</button>
-        <button type="button" id="q-list-toggle" class="queue-count" aria-expanded="false" aria-controls="queue-panel"><span id="q-pos">–</span></button>
-        <button type="button" id="q-next" class="icon" aria-label="Next queue item">›</button>
+        <button type="button" id="q-prev" class="icon ghost" aria-label="Previous item" title="Previous item"><svg><use href="#i-left"/></svg></button>
+        <button type="button" id="q-list-toggle" class="queue-count ghost" aria-expanded="false" aria-controls="queue-panel" title="Show the list"><svg aria-hidden="true"><use href="#i-list"/></svg><span id="q-pos">–</span></button>
+        <button type="button" id="q-next" class="icon ghost" aria-label="Next item" title="Next item"><svg><use href="#i-right"/></svg></button>
       </div>
     </div>
 
     <div class="review-body">
       <div class="imagery">
-        <div id="queue-panel" hidden><div id="queue-list" role="listbox" aria-label="Queue"></div><div class="queue-paging"><button type="button" id="q-page-prev">Previous page</button><button type="button" id="q-page-next">Next page</button></div></div>
-        <div id="stage" tabindex="-1" aria-label="Street image; scroll to zoom, drag to pan">
+        <div id="queue-panel" hidden><div id="queue-list" role="listbox" aria-label="Queue"></div><div class="queue-paging"><button type="button" id="q-page-prev" class="ghost">Previous page</button><button type="button" id="q-page-next" class="ghost">Next page</button></div></div>
+        <div id="stage" tabindex="-1" aria-label="Street photo; scroll to zoom, drag to pan">
           <div id="frame"><img id="photo" alt=""><div id="boxes"></div></div>
           <p id="stage-message" class="stage-message">Loading…</p>
+          <button type="button" id="img-prev" class="round prev" aria-label="Previous photo" title="Previous photo"><svg><use href="#i-left"/></svg><kbd data-hint="prevImage"></kbd></button>
+          <button type="button" id="img-next" class="round next" aria-label="Next photo" title="Next photo"><svg><use href="#i-right"/></svg><kbd data-hint="nextImage"></kbd></button>
         </div>
         <div class="imagebar">
           <div class="seg" id="views" role="group" aria-label="Panorama view"></div>
-          <div class="nav-image">
-            <button type="button" id="img-prev" aria-label="Previous image in sequence">Prev <kbd data-hint="prevImage"></kbd></button>
-            <button type="button" id="img-next" aria-label="Next image in sequence">Next <kbd data-hint="nextImage"></kbd></button>
-          </div>
           <span class="image-meta" id="image-meta"></span>
           <div class="ext-links">
-            <button type="button" id="zoom-fit" title="Fit image">Fit <kbd data-hint="zoomFit"></kbd></button>
-            <a id="streetview" target="_blank" rel="noopener" title="Open Google Street View at this camera, facing the object">Street View <kbd data-hint="streetView"></kbd></a>
-            <a id="source" target="_blank" rel="noopener">Source ↗</a>
+            <button type="button" id="zoom-fit" class="icon ghost" title="Fit photo" aria-label="Fit photo"><svg><use href="#i-fit"/></svg><kbd data-hint="zoomFit"></kbd></button>
+            <a id="streetview" class="icon" target="_blank" rel="noopener" title="Google Street View here" aria-label="Open Google Street View here"><svg><use href="#i-pano"/></svg><kbd data-hint="streetView"></kbd></a>
+            <a id="source" class="icon" target="_blank" rel="noopener" title="Original photo" aria-label="Open the original photo"><svg><use href="#i-out"/></svg></a>
           </div>
         </div>
       </div>
 
       <form id="inspector" autocomplete="off" novalidate>
-        <div class="detections" id="detections" role="listbox" aria-label="Detections in this view"></div>
+        <div class="detections" id="detections" role="listbox" aria-label="Objects in this photo"></div>
 
         <div id="editor" hidden>
           <div class="subject">
-            <img id="crop" alt="Detection crop">
-            <div>
+            <img id="crop" alt="Close-up of the detected object">
+            <div class="subject-text">
               <h2 id="subject-title">—</h2>
-              <p id="subject-meta" class="meta"></p>
-              <p id="ai-line" class="meta"></p>
+              <div class="confidence" title="How sure the detector is"><span class="conf-track"><span class="conf-fill" id="conf-fill"></span></span><span id="subject-meta" class="meta"></span></div>
+              <p id="ai-line" class="ai-badge"></p>
             </div>
           </div>
 
           <fieldset class="decision" aria-label="Decision">
-            <button type="button" data-decision="accept">Accept<kbd data-hint="accept"></kbd></button>
-            <button type="button" data-decision="reject">Reject<kbd data-hint="reject"></kbd></button>
-            <button type="button" data-decision="uncertain">Unsure<kbd data-hint="uncertain"></kbd></button>
-            <button type="button" data-decision="duplicate">Duplicate<kbd data-hint="duplicate"></kbd></button>
+            <button type="button" data-decision="accept"><svg><use href="#i-check"/></svg>Accept<kbd data-hint="accept"></kbd></button>
+            <button type="button" data-decision="reject"><svg><use href="#i-x"/></svg>Reject<kbd data-hint="reject"></kbd></button>
+            <button type="button" data-decision="uncertain"><svg><use href="#i-q"/></svg>Unsure<kbd data-hint="uncertain"></kbd></button>
+            <button type="button" data-decision="duplicate"><svg><use href="#i-dup"/></svg>Duplicate<kbd data-hint="duplicate"></kbd></button>
           </fieldset>
 
-          <div class="grid2">
-            <label>Class<select id="f-label"></select></label>
-            <label>Routing role<select id="f-role">
-              <option value="unknown">Unknown</option><option value="intersection_control">Intersection control</option><option value="turn_restriction">Turn restriction</option><option value="access_restriction">Access restriction</option><option value="speed_limit">Speed limit</option><option value="one_way">One-way</option><option value="street_name">Street name</option><option value="infrastructure">Hydrant / drain / cover</option><option value="none">No routing role</option>
+          <div class="fields" id="fields">
+            <label class="row"><span>Class</span><select id="f-label"></select></label>
+            <label class="row" id="role-row"><span>Routing role</span><select id="f-role">
+              <option value="unknown">Choose…</option><option value="intersection_control">Intersection control</option><option value="turn_restriction">Turn restriction</option><option value="access_restriction">Access restriction</option><option value="speed_limit">Speed limit</option><option value="one_way">One-way</option><option value="street_name">Street name</option><option value="infrastructure">Hydrant / drain / cover</option><option value="none">No routing role</option>
             </select></label>
+            <div class="classkeys" id="classkeys" aria-hidden="true"></div>
+            <label class="row" id="text-row"><span>Sign text</span>
+              <span class="inline"><input id="f-text" maxlength="2000" placeholder="As printed"><button type="button" id="ocr" class="icon ghost" title="Read the text from the photo" aria-label="Read the text from the photo"><svg><use href="#i-text"/></svg><kbd data-hint="ocr"></kbd></button></span>
+            </label>
           </div>
-          <div class="classkeys" id="classkeys" aria-hidden="true"></div>
-
-          <label>Sign text
-            <span class="inline"><input id="f-text" maxlength="2000" placeholder="Exact text, or empty"><button type="button" id="ocr">Read <kbd data-hint="ocr"></kbd></button></span>
-          </label>
 
           <section class="location" aria-label="Location">
-            <h3>Location</h3>
-            <p id="estimate-line" class="meta"></p>
+            <p id="estimate-line" class="estimate"></p>
             <div class="loc-actions">
-              <button type="button" id="use-estimate">Use estimate <kbd data-hint="useEstimate"></kbd></button>
-              <button type="button" id="place">Place on map <kbd data-hint="place"></kbd></button>
-              <button type="button" id="clear-pos" class="ghost">Clear</button>
+              <button type="button" id="use-estimate" class="soft"><svg><use href="#i-target"/></svg>Use estimate<kbd data-hint="useEstimate"></kbd></button>
+              <button type="button" id="place" class="soft"><svg><use href="#i-pin"/></svg>Place on map<kbd data-hint="place"></kbd></button>
             </div>
-            <div class="grid3">
-              <label>Latitude<input id="f-lat" readonly tabindex="-1"></label>
-              <label>Longitude<input id="f-lon" readonly tabindex="-1"></label>
-              <label>± m (95%)<input id="f-unc" type="number" min="0.1" step="0.1"></label>
+            <div class="placed" id="placed" hidden>
+              <svg aria-hidden="true"><use href="#i-pin"/></svg><span id="pos-summary"></span>
+              <label class="unc" title="95% uncertainty in meters">±<input id="f-unc" type="number" min="0.1" step="0.1" aria-label="Uncertainty in meters (95%)">m</label>
+              <button type="button" id="clear-pos" class="link">Clear</button>
             </div>
-            <label id="dup-row" hidden>Duplicate of asset<input id="f-asset" placeholder="Click a placed asset on the map"></label>
+            <input id="f-lat" type="hidden"><input id="f-lon" type="hidden">
+            <label id="dup-row" class="row" hidden><span>Same as</span><input id="f-asset" placeholder="Click the mapped asset"></label>
           </section>
 
           <details>
-            <summary>Notes &amp; visibility</summary>
+            <summary>More details</summary>
+            <div id="more" class="more">
             <label>Notes<textarea id="f-notes" rows="2" maxlength="4000"></textarea></label>
             <div class="grid2">
               <label>Visibility<select id="f-vis"><option>unknown</option><option>clear</option><option>tiny</option><option>blurred</option><option>glare_or_dark</option></select></label>
               <label>Occlusion<select id="f-occ"><option>unknown</option><option>none</option><option>partial</option><option>heavy</option></select></label>
             </div>
+            </div>
           </details>
         </div>
 
         <div id="inspector-empty" class="empty-note">
-          <p><strong>No detection selected.</strong></p>
-          <p>Pick one from the queue above, click a box in the image, or click a camera on the map. Press <kbd data-hint="help"></kbd> for shortcuts.</p>
+          <svg aria-hidden="true"><use href="#i-target"/></svg>
+          <p><strong>Pick something to review</strong></p>
+          <p>Click a box in the photo or a dot on the map.</p>
         </div>
 
         <footer class="savebar">
-          <button type="submit" id="save" class="primary" disabled>Save &amp; next <kbd data-hint="save"></kbd></button>
-          <button type="button" id="skip">Skip <kbd data-hint="skip"></kbd></button>
-          <button type="button" id="undo" disabled>Undo <kbd data-hint="undo"></kbd></button>
           <p id="status" class="status" role="status" aria-live="polite"></p>
+          <button type="submit" id="save" class="primary" disabled>Save and next<kbd data-hint="save"></kbd></button>
+          <div class="secondary">
+            <button type="button" id="skip" class="link">Skip<kbd data-hint="skip"></kbd></button>
+            <button type="button" id="undo" class="link" disabled>Undo<kbd data-hint="undo"></kbd></button>
+          </div>
         </footer>
       </form>
     </div>
@@ -137,19 +161,20 @@
 
 <dialog id="settings" aria-labelledby="settings-title">
   <form method="dialog" class="settings-shell">
-    <header><h2 id="settings-title">Settings</h2><button type="submit" class="icon" aria-label="Close settings">×</button></header>
+    <header><h2 id="settings-title">Settings</h2><button type="submit" class="icon ghost" aria-label="Close settings"><svg><use href="#i-x"/></svg></button></header>
     <nav class="tabs" role="tablist">
       <button type="button" role="tab" data-tab="general" aria-selected="true">General</button>
-      <button type="button" role="tab" data-tab="map" aria-selected="false">Map &amp; symbology</button>
-      <button type="button" role="tab" data-tab="keys" aria-selected="false">Hotkeys</button>
+      <button type="button" role="tab" data-tab="map" aria-selected="false">Map</button>
+      <button type="button" role="tab" data-tab="keys" aria-selected="false">Shortcuts</button>
     </nav>
     <section data-panel="general" class="panel">
       <label>Theme<select id="s-theme"><option value="system">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-      <label>Default ± for manual placement (m)<input id="s-unc" type="number" min="0.1" step="0.1"></label>
-      <label class="check"><input type="checkbox" id="s-quick"> Reject / Unsure keys save and advance immediately</label>
-      <label class="check"><input type="checkbox" id="s-zoombox"> Zoom the image to the selected detection</label>
-      <label class="check"><input type="checkbox" id="s-follow"> Keep the map centered on the current camera</label>
-      <p class="meta">Benchmark labeling (blind and full-view audits) lives in the <a href="review.html">classic review page</a>.</p>
+      <label>Default ± for hand placement (m)<input id="s-unc" type="number" min="0.1" step="0.1"></label>
+      <label class="check"><input type="checkbox" id="s-quick"> Reject and Unsure save and move on right away</label>
+      <label class="check"><input type="checkbox" id="s-zoombox"> Zoom the photo to the selected object</label>
+      <label class="check"><input type="checkbox" id="s-follow"> Keep the map on the current camera</label>
+      <label class="check"><input type="checkbox" id="s-hints"> Show shortcut keys on every button</label>
+      <p class="meta">Benchmark labeling lives on the <a href="review.html">classic review page</a>.</p>
     </section>
     <section data-panel="map" class="panel" hidden>
       <div class="grid2">
@@ -158,17 +183,17 @@
       </div>
       <fieldset class="checks"><legend>Layers</legend>
         <label class="check"><input type="checkbox" id="s-cameras"> Cameras with detections</label>
-        <label class="check"><input type="checkbox" id="s-est-multi"> Estimated positions · triangulated</label>
-        <label class="check"><input type="checkbox" id="s-est-single"> Estimated positions · single view</label>
-        <label class="check"><input type="checkbox" id="s-placed"> Placed assets (reviewed)</label>
-        <label class="check"><input type="checkbox" id="s-rays"> Rays and uncertainty for the selection</label>
+        <label class="check"><input type="checkbox" id="s-est-multi"> Estimated positions · seen in several photos</label>
+        <label class="check"><input type="checkbox" id="s-est-single"> Estimated positions · one photo</label>
+        <label class="check"><input type="checkbox" id="s-placed"> Mapped assets (reviewed)</label>
+        <label class="check"><input type="checkbox" id="s-rays"> Sight lines for the selection</label>
       </fieldset>
       <fieldset><legend>Class colors</legend><div id="s-colors" class="colors"></div><button type="button" id="s-colors-reset" class="ghost">Reset colors</button></fieldset>
     </section>
     <section data-panel="keys" class="panel" hidden>
-      <p class="meta">Click a key, then press the new combination. Esc cancels; Backspace clears.</p>
+      <p class="meta">Click a key, then press the new one. Esc cancels; Backspace clears.</p>
       <table class="keys"><tbody id="s-keys"></tbody></table>
-      <button type="button" id="s-keys-reset" class="ghost">Reset all hotkeys</button>
+      <button type="button" id="s-keys-reset" class="ghost">Reset all shortcuts</button>
     </section>
   </form>
 </dialog>
