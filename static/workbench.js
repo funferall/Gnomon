@@ -20,7 +20,7 @@ const ACTIONS = [
   ['queueList','Show queue list','q'],['help','Shortcuts','?'],['settings','Settings',','],
 ];
 const DEFAULTS = {theme:'system',defaultUnc:1.5,quick:false,zoomToBox:true,follow:true,basemap:'MassGIS imagery · 2025',markerSize:5,
-  layers:{cameras:true,estMulti:true,estSingle:false,placed:true,rays:true},colors:{},hotkeys:{},split:45};
+  layers:{cameras:true,estMulti:true,estSingle:false,placed:true,rays:true},colors:{},hotkeys:{},split:45,hints:false};
 let S = loadSettings();
 function loadSettings(){try{const s=JSON.parse(localStorage.getItem('gnomon-settings')||'{}');return {...DEFAULTS,...s,layers:{...DEFAULTS.layers,...(s.layers||{})}}}catch(e){return structuredClone(DEFAULTS)}}
 function persist(){try{localStorage.setItem('gnomon-settings',JSON.stringify(S))}catch(e){}}
@@ -37,7 +37,8 @@ function combo(e){const mods=[];if(e.ctrlKey||e.metaKey)mods.push('Ctrl');if(e.a
 function pretty(k){if(!k)return '';return k.split('+').map(p=>({ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',Enter:'Enter',Escape:'Esc',Space:'Space'}[p]||(p.length===1?p.toUpperCase():p))).join('+')}
 let keymap = new Map();
 function rebuildKeymap(){keymap=new Map();for(const [id] of allActions()){const k=keyFor(id);if(k)keymap.set(k,id)}
-  document.querySelectorAll('kbd[data-hint]').forEach(el=>el.textContent=pretty(keyFor(el.dataset.hint)));renderClassKeys()}
+  document.querySelectorAll('kbd[data-hint]').forEach(el=>{const k=pretty(keyFor(el.dataset.hint));el.textContent=k;const host=el.parentElement;if(!host)return;
+    const base=host.dataset.baseTitle??(host.dataset.baseTitle=host.getAttribute('title')||host.textContent.trim());host.title=k?`${base} · ${k}`:base});renderClassKeys()}
 function renderClassKeys(){$('classkeys').innerHTML=LABELS.map((l,i)=>{const k=keyFor('class'+i);return k?`<span><kbd>${esc(pretty(k))}</kbd>${esc(l)}</span>`:''}).join('')}
 
 // ------------------------------------------------------------------ state
@@ -86,13 +87,14 @@ function drawSelection(){layers.selection.clearLayers();if(!img)return;const cam
       L.polyline([cam,end],{color:'#ffd84a',weight:2,dashArray:g.range_m?null:'5 5',interactive:false}).addTo(layers.selection)}}
   L.circleMarker(cam,{radius:6,color:'#fff',weight:2,fillColor:'#126b86',fillOpacity:1,interactive:false}).addTo(layers.selection)}
 function cameraFor(){if(!img)return null;return camLatLng(img.provider,img.image_id,img.camera[0],img.camera[1])}
-function setPosition(lat,lon,changed=true){$('f-lat').value=lat==null?'':lat.toFixed(7);$('f-lon').value=lon==null?'':lon.toFixed(7);
+function showPlaced(){const lat=$('f-lat').value,lon=$('f-lon').value;$('placed').hidden=!lat;$('pos-summary').textContent=lat?`${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)}`:''}
+function setPosition(lat,lon,changed=true){$('f-lat').value=lat==null?'':lat.toFixed(7);$('f-lon').value=lon==null?'':lon.toFixed(7);showPlaced();
   if(posMarker){posMarker.remove();posMarker=null}
   if(lat!=null){posMarker=L.marker([lat,lon],{draggable:true,keyboard:false,zIndexOffset:1000,icon:L.divIcon({className:'',html:'<svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="7" fill="none" stroke="#fff" stroke-width="4"/><circle cx="11" cy="11" r="7" fill="none" stroke="#e8642c" stroke-width="2.5"/><circle cx="11" cy="11" r="1.6" fill="#e8642c"/></svg>',iconSize:[22,22],iconAnchor:[11,11]})})
-    .bindTooltip('Asset position · drag to adjust').addTo(map);posMarker.on('dragend',()=>{const p=posMarker.getLatLng();$('f-lat').value=p.lat.toFixed(7);$('f-lon').value=p.lng.toFixed(7);setDirty()})}
+    .bindTooltip('Asset position · drag to adjust').addTo(map);posMarker.on('dragend',()=>{const p=posMarker.getLatLng();$('f-lat').value=p.lat.toFixed(7);$('f-lon').value=p.lng.toFixed(7);showPlaced();setDirty()})}
   if(changed)setDirty()}
 function setMode(m){mode=m;$('place').setAttribute('aria-pressed',m==='place');const hud=$('map-hud');
-  hud.hidden=!m;hud.classList.toggle('active',!!m);hud.textContent=m==='place'?'Click the asset’s physical location. Esc cancels.':m==='pick-duplicate'?'Click the placed asset (dark ring) this detection duplicates. Esc cancels.':'';
+  hud.hidden=!m;hud.classList.toggle('active',!!m);hud.textContent=m==='place'?'Click where it stands · Esc to cancel':m==='pick-duplicate'?'Click the mapped asset (dark ring) it duplicates · Esc to cancel':'';
   map.getContainer().style.cursor=m?'crosshair':''}
 map.on('click',e=>{if(mode==='place'){setPosition(e.latlng.lat,e.latlng.lng);if(!$('f-unc').value)$('f-unc').value=S.defaultUnc;setMode(null)}});
 
@@ -129,7 +131,7 @@ function renderViews(){const seg=$('views');seg.replaceChildren();if(!img)return
   for(const v of views){const b=document.createElement('button');b.type='button';b.textContent=v;b.setAttribute('aria-pressed',v===img.view);b.onclick=()=>{if(v!==img.view&&confirmLeave())openImage(img.provider,img.image_id,v,0,true)};seg.append(b)}}
 function renderImageMeta(){if(!img)return;const when=img.captured?new Date(img.captured).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'date unknown';
   const creator=img.rights?.creator;const who=creator&&typeof creator==='object'?(creator.username||creator.id):creator||'';
-  $('image-meta').textContent=`${when}${who?' · '+who:''} · ${img.provider} ${img.image_id}`;$('source').href=img.rights?.source_url||'#';$('source').setAttribute('aria-disabled',!img.rights?.source_url)}
+  $('image-meta').textContent=`${when}${who?' · '+who:''}`;$('image-meta').title=`${img.provider} ${img.image_id}`;$('source').href=img.rights?.source_url||'#';$('source').setAttribute('aria-disabled',!img.rights?.source_url)}
 async function openImage(provider,image_id,view,direction=0,selectFirst=false){const seq=++loadSeq;
   try{const d=await api('/api/image-neighbor?'+new URLSearchParams({provider,image_id,direction,view:view||img?.view||'front',order:'sequence'}));
     if(seq!==loadSeq)return;if(d.end){status('End of this sequence in that direction.');return}
@@ -158,31 +160,37 @@ async function loadObservation(id,viaQueue){const seq=++loadSeq;status('Loading�
   catch(e){status(e.message,'error')}}
 function fillForm(){const h=cur.human||{};setDecision(h.decision||null,false);const label=h.label||cur.label;$('f-label').value=label;$('f-role').value=h.routing_role||ROLE_FOR[label]||'unknown';
   $('f-text').value=h.text||'';$('f-unc').value=h.uncertainty_m??'';$('f-asset').value=h.asset_id&&h.decision==='duplicate'?h.asset_id:'';$('f-notes').value=h.notes||'';$('f-vis').value=h.visibility||'unknown';$('f-occ').value=h.occlusion||'unknown';
-  setPosition(h.lat??null,h.lon??null,false)}
+  setPosition(h.lat??null,h.lon??null,false);updateRows()}
 function renderInspector(){const has=!!cur;$('editor').hidden=!has;$('inspector-empty').hidden=has;$('save').disabled=!has;$('skip').disabled=!has&&!Q.items.length;$('undo').disabled=!lastSaved;
   if(!has){setPosition(null,null,false);return}
-  $('crop').src=cur.crop;$('subject-title').textContent=cur.label;
-  $('subject-meta').textContent=`Detector ${Math.round(cur.score*100)}% · ${cur.box.view||'flat'} view${fromQueue?` · queue ${Q.offset+Q.index+1} of ${Q.total.toLocaleString()}`:''}`;
-  const ai=cur.ai?.response;$('ai-line').textContent=ai?`AI check: ${ai.decision} · ${ai.correct_class}${ai.visible_text?` · “${ai.visible_text}”`:''}`:'';$('ai-line').hidden=!ai;
-  const e=cur.estimate,g=cur.geometry;let line='No machine position for this detection.';
-  if(e)line=`Estimated ${g?.range_m?g.range_m.toFixed(1)+' m from camera, ':''}±${e.uncertainty95_m.toFixed(1)} m · ${e.state==='multi_view_estimate'?`triangulated from ${e.n_observations} views`:'single view'}`;
-  else if(g&&g.range_m)line=`Single-view range ${g.range_m.toFixed(1)} m · bearing ${g.azimuth_deg.toFixed(0)}°`;
-  else if(g)line=`Bearing ${g.azimuth_deg.toFixed(0)}° only; distance unknown. Place it on the map.`;
+  $('crop').src=cur.crop;$('subject-title').textContent=cur.label;const pct=Math.round(cur.score*100);
+  $('subject-meta').textContent=`${pct}% sure`;$('conf-fill').style.width=pct+'%';$('conf-fill').className='conf-fill '+(pct>=60?'hi':pct>=35?'mid':'lo');
+  const ai=cur.ai?.response,agrees=ai&&ai.decision==='accept'&&ai.correct_class===cur.label;
+  $('ai-line').textContent=!ai?'':agrees?`AI agrees${ai.visible_text?` · “${ai.visible_text}”`:''}`:`AI says ${ai.decision==='accept'?ai.correct_class:ai.decision}${ai.visible_text?` · “${ai.visible_text}”`:''}`;
+  $('ai-line').className='ai-badge '+(agrees?'ok':'warn');$('ai-line').hidden=!ai;
+  const e=cur.estimate,g=cur.geometry;let line='No estimate yet. Place it on the map.';
+  if(e)line=`${g?.range_m?g.range_m.toFixed(0)+' m away · ':''}±${e.uncertainty95_m.toFixed(1)} m · ${e.state==='multi_view_estimate'?`seen in ${e.n_observations} photos`:'one photo'}`;
+  else if(g&&g.range_m)line=`About ${g.range_m.toFixed(0)} m away · one photo`;
+  else if(g)line='Direction known, distance not. Place it on the map.';
   $('estimate-line').textContent=line;$('use-estimate').disabled=!(e||g?.position);
-  $('dup-row').hidden=decision!=='duplicate';$('ocr').disabled=!/sign/.test($('f-label').value)}
+  $('dup-row').hidden=decision!=='duplicate';updateRows()}
+function updateRows(){const label=$('f-label').value,role=$('f-role').value,row=$('role-row'),auto=role!=='unknown'&&role===(ROLE_FOR[label]||'unknown');
+  // Needed choices sit up front; a role filled in from the class waits under More details.
+  if(auto&&row.parentElement!==$('more'))$('more').prepend(row);else if(!auto&&row.parentElement!==$('fields'))$('fields').children[0].after(row);
+  const sign=/sign/.test(label);$('text-row').hidden=!sign&&!$('f-text').value;$('ocr').disabled=!sign}
 function renderDetections(){const box=$('detections');box.replaceChildren();if(!img)return;
-  if(!img.detections.length){const p=document.createElement('p');p.className='meta';p.textContent='No detections in this view. Try another view or image.';box.append(p);return}
+  if(!img.detections.length){const p=document.createElement('p');p.className='meta';p.textContent='Nothing detected in this view.';box.append(p);return}
   for(const d of img.detections){const b=document.createElement('button');b.type='button';b.className='det';b.setAttribute('role','option');b.setAttribute('aria-selected',cur?.id===d.id);
     const label=d.human_label||d.label;b.innerHTML=`<span class="dot" style="background:${color(label)}"></span>${esc(label)} <span class="meta">${Math.round(d.score*100)}%</span><span class="st ${esc(d.decision||'')}" title="${esc(d.decision||'unreviewed')}"></span>`;
     b.onclick=()=>{if(cur?.id!==d.id&&confirmLeave())loadObservation(d.id,false)};box.append(b)}}
 function setDecision(d,changed=true){decision=d;document.querySelectorAll('.decision button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.decision===d));
   $('dup-row').hidden=d!=='duplicate';if(changed)setDirty()}
-function setLabel(label){const prev=$('f-label').value;$('f-label').value=label;if($('f-role').value===(ROLE_FOR[prev]||'unknown'))$('f-role').value=ROLE_FOR[label]||'unknown';$('ocr').disabled=!/sign/.test(label);setDirty()}
+function setLabel(label){const prev=$('f-label').value;$('f-label').value=label;if($('f-role').value===(ROLE_FOR[prev]||'unknown'))$('f-role').value=ROLE_FOR[label]||'unknown';updateRows();setDirty()}
 function useEstimate(){if(!cur)return;const e=cur.estimate,g=cur.geometry;
   if(e){setPosition(e.lat,e.lon);$('f-unc').value=e.uncertainty95_m.toFixed(1)}
   else if(g?.position){setPosition(g.position[1],g.position[0]);$('f-unc').value=Math.max(4.4,2.45*Math.hypot(1.8,(g.range_m||0)*(g.range_sigma_log||.3))).toFixed(1)}
   else return status('No machine position to use; press '+pretty(keyFor('place'))+' to place it.','error');
-  status('Machine estimate copied. Check it against the aerial and drag to adjust.')}
+  status('Estimate placed. Drag the pin on the map if it is off.')}
 function updateStreetView(){const a=$('streetview');if(!img){a.setAttribute('aria-disabled','true');return}
   const g=cur?.geometry,c=g?.camera||img.camera,p=new URLSearchParams({api:'1',map_action:'pano',viewpoint:`${c[1].toFixed(6)},${c[0].toFixed(6)}`});
   if(g){p.set('heading',g.azimuth_deg.toFixed(0));p.set('pitch',Math.max(-30,Math.min(30,g.elevation_deg||0)).toFixed(0))}p.set('fov','70');
@@ -191,9 +199,9 @@ function updateStreetView(){const a=$('streetview');if(!img){a.setAttribute('ari
 // ------------------------------------------------------------------ queue
 function queueParams(){return {label:$('q-class').value,status:$('q-status').value,sort:$('q-sort').value,search:$('q-search').value,offset:Q.offset,limit:Q.limit}}
 async function loadQueue(selectIndex=0,select=true){try{const r=await api('/api/queue?'+new URLSearchParams(queueParams()));Q.items=r.items;Q.total=r.total;Q.index=-1;renderQueue();
-    if(!select)return;if(Q.items.length){await selectQueue(Math.min(selectIndex,Q.items.length-1))}else{$('q-pos').textContent='0 / 0';if(!img)$('stage-message').textContent='Queue is empty for these filters. Change the filters or click a camera on the map.';renderInspector()}}
+    if(!select)return;if(Q.items.length){await selectQueue(Math.min(selectIndex,Q.items.length-1))}else{$('q-pos').textContent='Nothing here';if(!img)$('stage-message').textContent='Queue is empty for these filters. Change the filters or click a camera on the map.';renderInspector()}}
   catch(e){status(e.message,'error')}}
-function renderQueue(){$('q-pos').textContent=Q.total?`${Q.index<0||!fromQueue&&cur?'–':(Q.offset+Q.index+1).toLocaleString()} / ${Q.total.toLocaleString()}`:'0 / 0';
+function renderQueue(){$('q-pos').textContent=Q.total?(Q.index<0||!fromQueue&&cur?`${Q.total.toLocaleString()} in list`:`${(Q.offset+Q.index+1).toLocaleString()} of ${Q.total.toLocaleString()}`):'Nothing here';
   $('q-prev').disabled=Q.offset+Q.index<=0;$('q-next').disabled=Q.offset+Q.index+1>=Q.total;$('q-page-prev').disabled=Q.offset===0;$('q-page-next').disabled=Q.offset+Q.items.length>=Q.total;
   if($('queue-panel').hidden)return;const list=$('queue-list');list.replaceChildren();Q.items.forEach((it,i)=>{const b=document.createElement('button');b.type='button';b.className='q-item';b.setAttribute('role','option');b.setAttribute('aria-selected',i===Q.index);
     b.innerHTML=`<img src="${esc(it.crop)}" alt="" loading="lazy"><span>${esc(it.label)}<small>${Math.round(it.score*100)}% · ${esc(it.decision||'unreviewed')}</small></span>`;b.onclick=()=>{if(confirmLeave()){selectQueue(i);toggleQueueList(false)}};list.append(b)});
@@ -219,13 +227,14 @@ async function save(){if(!cur||saving)return;if(!$('reviewer').value.trim()){$('
     status(`Saved ${r.decision} · ${r.label}`,'ok');await advance()}
   catch(e){status(e.status===409?e.message+' Press '+pretty(keyFor('skip'))+' to move on or reload.':e.message,'error')}finally{saving=false;$('save').disabled=!cur;$('undo').disabled=!lastSaved}}
 async function advance(){if(fromQueue)return stepQueue(1);const next=img?.detections.find(x=>!x.decision&&x.id!==cur?.id);if(next)return loadObservation(next.id,false);
-  drawBoxes();renderDetections();status('All detections in this view are reviewed. Use '+pretty(keyFor('nextImage'))+' for the next image or '+pretty(keyFor('skip'))+' for the queue.','ok')}
+  drawBoxes();renderDetections();status('Everything in this photo is done. Press '+pretty(keyFor('nextImage'))+' for the next photo.','ok')}
 async function skip(){if(!confirmLeave())return;dirty=false;return stepQueue(1)}
 async function undo(){if(!lastSaved)return;try{await api('/api/undo',lastSaved);const id=lastSaved.id;lastSaved=null;dirty=false;status('Last save undone.','ok');refreshStats();
     api('/api/assets').then(a=>{placedData=a;drawPlaced()}).catch(()=>{});const qi=Q.items.findIndex(x=>x.id===id);if(qi>=0){Q.items[qi].decision=null;Q.index=qi;renderQueue()}await loadObservation(id,qi>=0)}
   catch(e){status(e.message,'error')}}
 async function refreshStats(){try{const s=await api('/api/stats'),reviewed=Object.values(s.reviews).reduce((a,b)=>a+b,0);
-  $('stats').textContent=`${(s.images.scanned||0).toLocaleString()} images scanned · ${s.observations.toLocaleString()} detections · ${reviewed.toLocaleString()} reviewed · ${s.placed_assets.toLocaleString()} placed`}catch(e){$('stats').textContent='Server unavailable: run python review_server.py'}}
+  $('stats').textContent=`${reviewed.toLocaleString()} of ${s.observations.toLocaleString()} reviewed`;$('progress-fill').style.width=(s.observations?100*reviewed/s.observations:0)+'%';
+  $('progress').title=`${(s.images.scanned||0).toLocaleString()} photos scanned · ${s.observations.toLocaleString()} detections · ${reviewed.toLocaleString()} reviewed · ${s.placed_assets.toLocaleString()} assets mapped`}catch(e){$('stats').textContent='Server offline'}}
 
 async function ocr(){if(!cur||!photo.naturalWidth)return;const b=cur.box,[x0,y0,x1,y1]=b.xyxy,sx=photo.naturalWidth/b.width,sy=photo.naturalHeight/b.height,px=(x1-x0)*.15,py=(y1-y0)*.15;
   const x=Math.max(0,(x0-px)*sx),y=Math.max(0,(y0-py)*sy),w=Math.min(photo.naturalWidth-x,(x1-x0+2*px)*sx),h=Math.min(photo.naturalHeight-y,(y1-y0+2*py)*sy),scale=Math.min(4,Math.max(1,600/w));
@@ -266,8 +275,9 @@ window.addEventListener('resize',()=>map.invalidateSize());
 function openSettings(tab){showTab(tab);syncSettingsForm();$('settings').showModal()}
 function showTab(tab){document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));document.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==tab)}
 document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function applyHints(){document.documentElement.classList.toggle('hints',!!S.hints)}
 function applyTheme(){if(S.theme==='system')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=S.theme}
-function syncSettingsForm(){$('s-theme').value=S.theme;$('s-unc').value=S.defaultUnc;$('s-quick').checked=S.quick;$('s-zoombox').checked=S.zoomToBox;$('s-follow').checked=S.follow;
+function syncSettingsForm(){$('s-theme').value=S.theme;$('s-unc').value=S.defaultUnc;$('s-quick').checked=S.quick;$('s-zoombox').checked=S.zoomToBox;$('s-follow').checked=S.follow;$('s-hints').checked=!!S.hints;
   $('s-basemap').replaceChildren(...Object.keys(basemaps).map(n=>new Option(n,n,false,n===S.basemap)));$('s-size').value=S.markerSize;
   for(const [id,k] of [['s-cameras','cameras'],['s-est-multi','estMulti'],['s-est-single','estSingle'],['s-placed','placed'],['s-rays','rays']])$(id).checked=S.layers[k];
   $('s-colors').innerHTML=LABELS.map(l=>`<label><input type="color" data-class="${esc(l)}" value="${color(l)}">${esc(l)}</label>`).join('');
@@ -275,7 +285,7 @@ function syncSettingsForm(){$('s-theme').value=S.theme;$('s-unc').value=S.defaul
 function restyle(){drawEstimates();drawPlaced();drawCameras();drawSelection();renderDetections()}
 $('s-theme').onchange=()=>{S.theme=$('s-theme').value;persist();applyTheme()};
 $('s-unc').onchange=()=>{const v=Number($('s-unc').value);if(v>0){S.defaultUnc=v;persist()}};
-for(const [id,k] of [['s-quick','quick'],['s-zoombox','zoomToBox'],['s-follow','follow']])$(id).onchange=()=>{S[k]=$(id).checked;persist()};
+for(const [id,k] of [['s-quick','quick'],['s-zoombox','zoomToBox'],['s-follow','follow'],['s-hints','hints']])$(id).onchange=()=>{S[k]=$(id).checked;persist();applyHints()};
 $('s-basemap').onchange=()=>{S.basemap=$('s-basemap').value;persist();for(const [n,l] of Object.entries(basemaps))n===S.basemap?l.addTo(map):l.remove()};
 $('s-size').oninput=()=>{S.markerSize=Number($('s-size').value);persist();restyle()};
 for(const [id,k] of [['s-cameras','cameras'],['s-est-multi','estMulti'],['s-est-single','estSingle'],['s-placed','placed'],['s-rays','rays']])$(id).onchange=()=>{S.layers[k]=$(id).checked;persist();applyLayerVisibility();drawSelection()};
@@ -293,6 +303,7 @@ $('open-settings').onclick=()=>openSettings('general');$('open-help').onclick=()
 document.querySelectorAll('.decision button').forEach(b=>b.onclick=()=>pickDecision(b.dataset.decision));
 $('inspector').addEventListener('submit',e=>{e.preventDefault();save()});
 for(const id of ['f-text','f-notes','f-unc','f-vis','f-occ','f-role','f-asset'])$(id).addEventListener('input',setDirty);
+$('f-role').addEventListener('change',updateRows);
 $('f-label').onchange=()=>setLabel($('f-label').value);
 $('use-estimate').onclick=useEstimate;$('place').onclick=run.place;$('clear-pos').onclick=run.clearPos;$('ocr').onclick=ocr;$('skip').onclick=skip;$('undo').onclick=undo;
 $('img-prev').onclick=run.prevImage;$('img-next').onclick=run.nextImage;$('zoom-fit').onclick=run.zoomFit;
@@ -304,8 +315,8 @@ $('q-search').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefaul
 $('reviewer').value=localStorage.getItem('asset-reviewer')||'';$('reviewer').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('reviewer').blur();try{localStorage.setItem('asset-reviewer',$('reviewer').value.trim())}catch(x){}if(cur&&decision)save()}});$('reviewer').addEventListener('change',()=>{try{localStorage.setItem('asset-reviewer',$('reviewer').value.trim())}catch(e){}});
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 
-(async function init(){applyTheme();setSplit(S.split,false);applyLayerVisibility();
-  try{session=await api('/api/session')}catch(e){$('stage-message').textContent='Cannot reach the review server. Start it with: python review_server.py, then open http://localhost:8001';$('stats').textContent='Offline';return}
+(async function init(){applyTheme();applyHints();setSplit(S.split,false);applyLayerVisibility();
+  try{session=await api('/api/session')}catch(e){$('stage-message').textContent='Cannot reach the review server. Start it with: python review_server.py';$('stats').textContent='Offline';return}
   LABELS=session.labels;for(const l of LABELS){$('f-label').append(new Option(l,l));$('q-class').append(new Option(l,l))}$('f-label').append(new Option('unknown','unknown'));
   rebuildKeymap();refreshStats();
   CameraPositions.install(map,()=>{drawCameras();drawSelection()});await CameraPositions.ready;
